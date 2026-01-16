@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Freelancer Invoice Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Using a CDN for icons for simplicity -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-bolt"></i>
+                <span>FreelanceFlow</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#" class="active"><i class="fas fa-home me-2"></i> Dashboard</a></li>
+                <li><a href="#"><i class="fas fa-file-invoice me-2"></i> Invoices</a></li>
+                <li><a href="#"><i class="fas fa-users me-2"></i> Clients</a></li>
+                <li><a href="#"><i class="fas fa-cog me-2"></i> Settings</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header">
+                <h1 class="page-title">Dashboard</h1>
+                <div class="user-profile">
+                    <!-- Placeholder for user profile if needed -->
+                </div>
+            </header>
+
+            <!-- Metrics -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-title">Total Invoices</div>
+                    <div class="metric-value">{{ invoices|length }}</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-title">Recent Activity</div>
+                    <div class="metric-value">Active</div>
+                </div>
+                <!-- Add more metrics if backend data supports it -->
+            </div>
+
+            <!-- Recent Invoices -->
+            <div class="section-header">
+                <h2 class="section-title">Recent Invoices</h2>
+                <a href="/create" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Create New Invoice
+                </a>
+            </div>
+
+            {% if invoices %}
+            <div class="invoice-grid">
+                {% for invoice in invoices %}
+                <div class="invoice-card">
+                    <div class="card-header">
+                        <span class="invoice-id">#INV-{{ "%03d"|format(invoice.invoice_no) }}</span>
+                        <span class="invoice-date">{{ invoice.date }}</span>
+                    </div>
+                    <div class="client-name">{{ invoice.client_name }}</div>
+                    <div class="invoice-amount">
+                        <!-- Calculate total on the fly or if saved in DB. 
+                             Since current backend doesn't save total, we'll sum it up here. -->
+                        {% set total = namespace(value=0) %}
+                        {% for item in invoice['items'] %}
+                        {% set total.value = total.value + (item.quantity * item.rate) %}
+                        {% endfor %}
+                        ${{ "%.2f"|format(total.value * 1.1) }} <!-- Adding 10% tax to match backend logic -->
+                    </div>
+                    <div class="card-actions">
+                        <a href="/download/{{ invoice.invoice_no }}" class="btn btn-outline btn-sm w-full">
+                            <i class="fas fa-download"></i> Download PDF
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-file-invoice fa-3x mb-4" style="color: var(--text-muted)"></i>
+                <h3>No invoices yet</h3>
+                <p>Create your first invoice to get started.</p>
+                <a href="/create" class="btn btn-primary mt-4">Create Invoice</a>
+            </div>
+            {% endif %}
+        </main>
+    </div>
+</body>
+
+</html>

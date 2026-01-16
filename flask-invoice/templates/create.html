@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Invoice - Freelancer Invoice Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-bolt"></i>
+                <span>FreelanceFlow</span>
+            </div>
+            <ul class="nav-links">
+                <li><a href="/"><i class="fas fa-home me-2"></i> Dashboard</a></li>
+                <li><a href="/" class="active"><i class="fas fa-file-invoice me-2"></i> Invoices</a></li>
+                <li><a href="#"><i class="fas fa-users me-2"></i> Clients</a></li>
+                <li><a href="#"><i class="fas fa-cog me-2"></i> Settings</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header">
+                <div class="d-flex align-items-center">
+                    <a href="/" class="btn btn-outline btn-sm me-3" style="margin-right: 1rem;"><i
+                            class="fas fa-arrow-left"></i> Back</a>
+                    <h1 class="page-title" style="margin-bottom: 0;">New Invoice</h1>
+                </div>
+            </header>
+
+            <form id="invoice-form" action="/create" method="post" class="form-container">
+                <div class="section-header">
+                    <h2 class="section-title">Client Details</h2>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="client_name">Client Name</label>
+                        <input type="text" id="client_name" name="client_name" class="form-control"
+                            placeholder="e.g. Acme Corp" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="client_email">Client Email</label>
+                        <input type="email" id="client_email" name="client_email" class="form-control"
+                            placeholder="billing@acme.com" required>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label for="client_address">Client Address</label>
+                        <input type="text" id="client_address" name="client_address" class="form-control"
+                            placeholder="123 Business Rd, Tech City" required>
+                    </div>
+                </div>
+
+                <div class="section-header">
+                    <h2 class="section-title">Invoice Items</h2>
+                </div>
+
+                <div class="table-container">
+                    <table id="items-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 40%;">Description</th>
+                                <th style="width: 15%;">Quantity</th>
+                                <th style="width: 20%;">Rate ($)</th>
+                                <th style="width: 15%;">Amount</th>
+                                <th style="width: 10%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="invoice-items">
+                            <!-- Items will be added here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <button type="button" class="btn btn-outline" onclick="addItem()">
+                    <i class="fas fa-plus"></i> Add Item
+                </button>
+
+                <div class="totals-section">
+                    <div class="totals-card">
+                        <div class="total-row">
+                            <span>Subtotal:</span>
+                            <span id="subtotal-display">$0.00</span>
+                        </div>
+                        <div class="total-row">
+                            <span>Tax (10%):</span>
+                            <span id="tax-display">$0.00</span>
+                        </div>
+                        <div class="total-row final">
+                            <span>Total:</span>
+                            <span id="total-display">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem; text-align: right;">
+                    <input type="hidden" name="items" id="items-json">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane"></i> Generate Invoice
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script>
+        function addItem() {
+            const tbody = document.getElementById('invoice-items');
+            const newRow = tbody.insertRow();
+            newRow.innerHTML = `
+                <td><input type="text" class="form-control item-desc" placeholder="Description" required></td>
+                <td><input type="number" class="form-control item-qty" placeholder="1" min="1" value="1" oninput="calculateTotals()" required></td>
+                <td><input type="number" class="form-control item-rate" placeholder="0.00" step="0.01" min="0" oninput="calculateTotals()" required></td>
+                <td class="item-amount">$0.00</td>
+                <td><button type="button" class="btn btn-danger btn-sm" onclick="removeItem(this)"><i class="fas fa-trash"></i></button></td>
+            `;
+            calculateTotals();
+        }
+
+        function removeItem(button) {
+            const row = button.parentNode.parentNode;
+            row.parentNode.removeChild(row);
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            const rows = document.querySelectorAll('#invoice-items tr');
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const rate = parseFloat(row.querySelector('.item-rate').value) || 0;
+                const amount = qty * rate;
+
+                row.querySelector('.item-amount').textContent = '$' + amount.toFixed(2);
+                subtotal += amount;
+            });
+
+            const tax = subtotal * 0.10;
+            const total = subtotal + tax;
+
+            document.getElementById('subtotal-display').textContent = '$' + subtotal.toFixed(2);
+            document.getElementById('tax-display').textContent = '$' + tax.toFixed(2);
+            document.getElementById('total-display').textContent = '$' + total.toFixed(2);
+        }
+
+        document.getElementById('invoice-form').addEventListener('submit', function (event) {
+            const itemsTbody = document.getElementById('invoice-items').children;
+            const itemsData = [];
+            for (let i = 0; i < itemsTbody.length; i++) {
+                const row = itemsTbody[i];
+                const desc = row.querySelector('.item-desc').value;
+                const qty = row.querySelector('.item-qty').value;
+                const rate = row.querySelector('.item-rate').value;
+                if (desc && qty && rate) {
+                    itemsData.push({
+                        description: desc,
+                        quantity: parseInt(qty),
+                        rate: parseFloat(rate)
+                    });
+                }
+            }
+            document.getElementById('items-json').value = JSON.stringify(itemsData);
+        });
+
+        // Add one initial item
+        addItem();
+    </script>
+</body>
+
+</html>
